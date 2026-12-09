@@ -1,0 +1,9 @@
+{
+  "command": "withdraw_exhibit",
+  "expected_generation": 1,
+  "payload": {
+    "id": "HX-A2",
+    "revision": 2,
+    "note": "撤回误扫的东入口示意页"
+  }
+}
