@@ -64,13 +64,14 @@ app/                  Python 应用入口、命令和 HTTP 服务
   release_checks.py   样例预演及校验签名
   search.py           请求读取固定代次并分发给领域引擎
   mutations.py        在同一事务内执行领域操作和重新发布
-  feedback.py        曝光与反馈登记
-  journal.py         幂等回执和审计事件
-  domain/            本业务查询、写入规则与演示数据
-    contracts.py    项目约定、演示数据和可用操作
-    engine.py       在线检索、推荐或答案选择
-    workflow.py     业务变更校验及生成记录变更
-    excerpts.py      查询和写入共用的业务规则
+  feedback.py         曝光与反馈登记
+  journal.py          幂等回执和审计事件
+  observability.py    按代次整批汇总完成率、空结果与前后代差值
+  domain/             本业务查询、写入规则与演示数据
+    contracts.py      项目约定、演示数据和可用操作
+    engine.py         在线检索、推荐或答案选择
+    workflow.py       业务变更校验及生成记录变更
+    excerpts.py       查询和写入共用的业务规则
 tests/               unittest 业务规则、并发、发布与端到端测试
 examples/            正常查询、异常查询和上线操作 JSON
 docs/                HTTP 合约和发布运行说明

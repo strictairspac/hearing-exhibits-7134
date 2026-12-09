@@ -73,6 +73,23 @@ class HttpTests(CatalogCase):
         status, _, _ = self.request("GET", "/v1/audit?after=1&after=2", PUBLISH_TOKEN)
         self.assertEqual(status, 400)
 
+    def test_feedback_retry_key_replays_without_double_counting(self):
+        query, expected = nonempty_example()
+        _, _, observed = self.request("POST", "/v1/search", VIEW_TOKEN, {"query": query, "observe": True})
+        receipt = {"impression_id": observed["impression_id"], "item_id": expected, "event": "completed"}
+        first = self.request("POST", "/v1/feedback", VIEW_TOKEN, receipt, {"Idempotency-Key": "retry"})
+        replay = self.request("POST", "/v1/feedback", VIEW_TOKEN, receipt, {"Idempotency-Key": "retry"})
+        self.assertEqual((first[0], replay[0]), (200, 200))
+        self.assertEqual(first[2], replay[2])
+        changed = self.request("POST", "/v1/feedback", VIEW_TOKEN,
+                               dict(receipt, event="selected"), {"Idempotency-Key": "retry"})
+        self.assertEqual(changed[0], 409)
+        status, _, measured = self.request("GET", f"/v1/measurements?generation={self.generation}",
+                                           PUBLISH_TOKEN)
+        self.assertEqual(status, 200)
+        self.assertEqual(measured["events"], {"completed": 1})
+        self.assertEqual(measured["sample_size"], 1)
+
 
 class CliTests(CatalogCase):
     def run_cli(self, *args, input_json=None):

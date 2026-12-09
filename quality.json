@@ -92,8 +92,18 @@
         "tests/test_feedback.py::FeedbackAndRetryTests.test_feedback_rejects_cross_actor_and_nonexposed_item",
         "tests/test_feedback.py::FeedbackAndRetryTests.test_feedback_attribution_survives_new_release",
         "tests/test_feedback.py::FeedbackAndRetryTests.test_retry_key_cannot_be_used_for_different_content",
+        "tests/test_feedback.py::FeedbackAndRetryTests.test_retried_receipt_with_same_key_replays_without_double_counting",
+        "tests/test_feedback.py::FeedbackAndRetryTests.test_retried_receipt_key_rejects_changed_content",
+        "tests/test_feedback.py::FeedbackAndRetryTests.test_concurrent_identical_receipts_with_one_key_count_once",
         "tests/test_feedback.py::FeedbackAndRetryTests.test_concurrent_identical_retries_share_response_and_one_audit_event",
-        "tests/test_feedback.py::FeedbackAndRetryTests.test_concurrent_publish_only_one_wins_expected_generation"
+        "tests/test_feedback.py::FeedbackAndRetryTests.test_concurrent_publish_only_one_wins_expected_generation",
+        "tests/test_measurements.py::MeasurementTests.test_completion_rate_uses_the_whole_manual_batch",
+        "tests/test_measurements.py::MeasurementTests.test_empty_search_is_never_a_completed_observation",
+        "tests/test_measurements.py::MeasurementTests.test_delta_excludes_case_files_added_by_the_revamp",
+        "tests/test_measurements.py::MeasurementTests.test_delta_ignores_revamp_only_observations",
+        "tests/test_measurements.py::MeasurementTests.test_measurement_names_generation_and_sample_size",
+        "tests/test_measurements.py::MeasurementTests.test_corrupt_observation_still_raises_conflict",
+        "tests/test_entry_points.py::HttpTests.test_feedback_retry_key_replays_without_double_counting"
       ]
     },
     {
@@ -147,6 +157,22 @@
     {
       "risk": "并行重试会重复提交同一个业务变化",
       "test": "tests/test_feedback.py::FeedbackAndRetryTests.test_concurrent_identical_retries_share_response_and_one_audit_event"
+    },
+    {
+      "risk": "重试导入的回执被重复计数，抬高完成率",
+      "test": "tests/test_feedback.py::FeedbackAndRetryTests.test_retried_receipt_with_same_key_replays_without_double_counting"
+    },
+    {
+      "risk": "月度完成率只按有结果检索作分母，漏算空结果与撤回附件",
+      "test": "tests/test_measurements.py::MeasurementTests.test_completion_rate_uses_the_whole_manual_batch"
+    },
+    {
+      "risk": "目录改版前后差值混入新增案卷",
+      "test": "tests/test_measurements.py::MeasurementTests.test_delta_excludes_case_files_added_by_the_revamp"
+    },
+    {
+      "risk": "发布切换与回执并发写入时两代数据混算",
+      "test": "tests/test_feedback.py::FeedbackAndRetryTests.test_feedback_attribution_survives_new_release"
     },
     {
       "risk": "业务操作意外上线其他操作员的在审草稿",

@@ -16,15 +16,40 @@ def recent(db, after=0, limit=50):
         "SELECT * FROM journal WHERE event>? ORDER BY event LIMIT ?", (after, limit))]
 
 
-def once(db, actor, key, action, payload, operation):
-    key = text(key, "idempotency key", 96)
-    identity = digest([action, payload])
+def _identity(action, payload):
+    return digest([action, payload])
+
+
+def _key(key, identity):
+    if key is None:
+        # Callers without a retry key (CLI) still get content-level replay
+        # protection. The leading control byte is rejected by text(), so a
+        # caller-supplied key can never collide with this reserved one.
+        return f"\x00content:{identity}"
+    return text(key, "idempotency key", 96)
+
+
+def _saved(db, actor, key, identity):
     saved = db.execute("SELECT fingerprint,response FROM requests WHERE actor=? AND key=?",
                        (actor, key)).fetchone()
+    if saved is not None and saved["fingerprint"] != identity:
+        raise Conflict("Idempotency key belongs to different content")
+    return saved
+
+
+def once(db, actor, key, action, payload, operation, after_replay=None):
+    """Apply ``operation`` at most once for the actor/content retry identity.
+
+    A replay returns the stored result.  When the caller supplies
+    ``after_replay``, a replay answers through it instead, so callers can
+    report read-consistent state (for example that a retried receipt was
+    already counted) without writing again.
+    """
+    identity = _identity(action, payload)
+    storage_key = _key(key, identity)
+    saved = _saved(db, actor, storage_key, identity)
     if saved is not None:
-        if saved["fingerprint"] != identity:
-            raise Conflict("Idempotency key belongs to different content")
-        return load(saved["response"])
+        return load(saved["response"]) if after_replay is None else after_replay()
     result = operation()
-    db.execute("INSERT INTO requests VALUES (?,?,?,?)", (actor, key, identity, dump(result)))
+    db.execute("INSERT INTO requests VALUES (?,?,?,?)", (actor, storage_key, identity, dump(result)))
     return result

@@ -9,8 +9,9 @@ TEST_POLICY = {**POLICY, "test_feedback_generation": True}
 
 
 class FeedbackAndRetryTests(CatalogCase):
-    def observe(self):
-        query, expected = nonempty_example()
+    def observe(self, query=None, expected=None):
+        if query is None:
+            query, expected = nonempty_example()
         result = self.catalog.search(VIEWER, query, observe=True)
         return {"impression_id": result["impression_id"], "item_id": expected, "event": "selected"}
 
@@ -63,6 +64,40 @@ class FeedbackAndRetryTests(CatalogCase):
             results = list(pool.map(concurrent_stage, range(workers)))
         self.assertEqual(results, [results[0]] * workers)
         self.assertEqual([e["action"] for e in self.catalog.events(PUBLISHER)].count("stage"), 1)
+
+    def test_retried_receipt_with_same_key_replays_without_double_counting(self):
+        generation = self.seed()
+        receipt = self.observe()
+        first = self.catalog.add_feedback(VIEWER, receipt, "retry-key")
+        replay = self.catalog.add_feedback(VIEWER, receipt, "retry-key")
+        self.assertEqual(first, replay)
+        self.assertEqual(self.catalog.add_feedback(VIEWER, receipt)["recorded"], False)
+        measurements = self.catalog.measurements(PUBLISHER, generation)
+        self.assertEqual(measurements["events"], {"selected": 1})
+        self.assertEqual(measurements["sample_size"], 1)
+
+    def test_retried_receipt_key_rejects_changed_content(self):
+        self.seed()
+        receipt = self.observe()
+        self.catalog.add_feedback(VIEWER, receipt, "receipt-key")
+        with self.assertRaises(Conflict):
+            self.catalog.add_feedback(VIEWER, dict(receipt, event="completed"), "receipt-key")
+
+    def test_concurrent_identical_receipts_with_one_key_count_once(self):
+        generation = self.seed()
+        receipt = self.observe(query={"docket": "26-H17", "page": 5}, expected="HX-A2")
+        workers = 6
+        gate = Barrier(workers)
+
+        def retry(_):
+            gate.wait(timeout=5)
+            return self.catalog.add_feedback(VIEWER, receipt, "one-receipt")
+
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(retry, range(workers)))
+        self.assertEqual(results, [results[0]] * workers)
+        self.assertEqual(self.catalog.measurements(PUBLISHER, generation)["events"],
+                         {"selected": 1})
 
     def test_concurrent_publish_only_one_wins_expected_generation(self):
         before = self.seed()

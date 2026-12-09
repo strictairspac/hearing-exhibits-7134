@@ -18,7 +18,8 @@
 | POST | /v1/rollback | expected_generation、target_generation |
 | POST | /v1/operate | command、payload、expected_generation |
 | GET | /v1/audit | after |
-| GET | /v1/measurements | generation |
+| GET | /v1/measurements | generation；返回该代次的 sample_size、completion_rate 与整批计数 |
 
 变更请求需指定 Idempotency-Key。同账号使用相同键重放内容会读回原结果。换内容须换键。
+回执同样接受 Idempotency-Key：同账号用相同键重试同一条回执只计一次，换内容重试返回 409。
 输入错误、未授权、版本冲突分别返回 400、401/403、409。错误响应带 error 和 message。

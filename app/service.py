@@ -71,10 +71,17 @@ class CatalogService:
         with self.store.transaction() as db:
             return observability.measurements(db, generation)
 
-    def add_feedback(self, actor, payload):
+    def add_feedback(self, actor, payload, key=None):
         actor.require("feedback")
         with self.store.transaction(write=True) as db:
-            return feedback.record(db, actor.name, payload)
+            def apply():
+                return feedback.record(db, actor.name, payload)
+            # A keyed retry replays the stored reply verbatim. A keyless retry
+            # (CLI) reports current state, so it shows as already recorded and
+            # is never counted twice.
+            after_replay = None if key is not None else (
+                lambda: feedback.recorded(db, actor.name, payload))
+            return journal.once(db, actor.name, key, "feedback", payload, apply, after_replay)
 
     def edit(self, actor, action, body, key):
         actor.require("publish" if action in {"publish", "rollback"} else

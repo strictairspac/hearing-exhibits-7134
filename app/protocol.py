@@ -64,7 +64,7 @@ def dispatch_post(service, actor, path, payload, key):
     if path == "/v1/preview":
         return service.preview(actor, payload)
     if path == "/v1/feedback":
-        return service.add_feedback(actor, payload)
+        return service.add_feedback(actor, payload, key)
     commands = {"ingest", "stage", "publish", "rollback", "operate"}
     prefix = "/v1/"
     if path.startswith(prefix) and path[len(prefix):] in commands:
